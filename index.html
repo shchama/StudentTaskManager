@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Website Title (shown in the browser tab) -->
+  <title>Student Task Manager</title>
+  <!-- Link to external CSS file for styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar & Website Title -->
+  <header>
+    <nav class="navbar">
+      <h1 class="logo">Student Task Manager</h1>
+      <ul class="nav-links">
+        <li><a href="#welcome">Home</a></li>
+        <li><a href="#task-input">Add Task</a></li>
+        <li><a href="#task-list">My Tasks</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Main Content Area -->
+  <main>
+
+    <!-- Welcome Section -->
+    <section id="welcome" class="welcome-section">
+      <h2>Welcome, Student!</h2>
+      <p>Stay organized by keeping track of your homework, exams, and daily study goals.</p>
+    </section>
+
+    <!-- Task Input Section (Input Field + Add Task Button) -->
+    <section id="task-input" class="task-input-section">
+      <h2>Add a New Task</h2>
+      <form id="task-form">
+        <label for="new-task">Task Name:</label>
+        <input
+          type="text"
+          id="new-task"
+          placeholder="e.g., Complete math assignment"
+          required
+        >
+        <button type="submit" id="add-task-btn">Add Task</button>
+      </form>
+    </section>
+
+    <!-- Task List Section -->
+    <section id="task-list" class="task-list-section">
+      <h2>Your Tasks</h2>
+      <ul id="tasks">
+        <!-- Example tasks (these can later be added/removed with JavaScript) -->
+        <li>Read Chapter 4 for History class</li>
+        <li>Finish Science lab report</li>
+        <li>Review flashcards for Friday quiz</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <!-- Link to external JavaScript file for interactivity -->
+  <script src="script.js"></script>
+</body>
+</html>
