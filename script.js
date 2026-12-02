@@ -1,15 +1,25 @@
-// 1. Select HTML elements
+// 1. Match current hostname (127.0.0.1 or localhost) so Flask session cookies work
+const BACKEND_ORIGIN =
+  window.location.port === "5000"
+    ? ""
+    : `http://${window.location.hostname || "127.0.0.1"}:5000`;
+
+const API_BASE = `${BACKEND_ORIGIN}/api`;
+const TASKS_URL = `${API_BASE}/tasks`;
+
+// 2. Select HTML elements from index.html
+const dashboardMain = document.getElementById("dashboard-main");
+const welcomeHeading = document.getElementById("welcome-heading");
+const logoutBtn = document.getElementById("logout-btn");
 const taskForm = document.getElementById("task-form");
 const taskInput = document.getElementById("new-task");
+const addTaskBtn = document.getElementById("add-task-btn");
 const taskList = document.getElementById("tasks");
 
-// Disable default browser popup so our custom validation message is shown instead
+// Disable default browser popup so our custom validation message is shown
 taskForm.noValidate = true;
 
-// Key name used to save and load tasks in localStorage
-const STORAGE_KEY = "studentTasks";
-
-// 2. Create a validation message element right below the form
+// 3. Create an error/status message element right below the form
 const errorMessage = document.createElement("p");
 errorMessage.setAttribute("role", "alert");
 errorMessage.style.color = "#dc2626";
@@ -29,12 +39,97 @@ function clearError() {
   errorMessage.style.display = "none";
 }
 
-// 3. Create one interactive task <li> element (checkbox + text + Delete button)
-function createTaskElement(text, completed = false) {
-  const li = document.createElement("li");
-  li.dataset.task = "true";
+// 4. Shared helper to call Flask APIs with session cookies and handle errors
+async function apiRequest(url, options = {}) {
+  let response;
 
-  // Label wraps checkbox and text so clicking either toggles completion
+  try {
+    response = await fetch(url, {
+      credentials: "include",
+      ...options,
+    });
+  } catch {
+    throw new Error(
+      `Unable to connect to the server. Make sure Flask is running on ${BACKEND_ORIGIN || window.location.origin}.`
+    );
+  }
+
+  const data = await response.json().catch(() => null);
+
+  if (response.status === 401) {
+    window.location.replace("login.html");
+    throw new Error("Please log in to continue.");
+  }
+
+  if (!response.ok) {
+    const message =
+      (data && data.error) || `Request failed with status ${response.status}.`;
+    throw new Error(message);
+  }
+
+  return data;
+}
+
+// 5. Switch a task item into inline edit mode so the user can rename it
+function enterEditMode(li, task) {
+  li.innerHTML = "";
+
+  const editInput = document.createElement("input");
+  editInput.type = "text";
+  editInput.className = "edit-input";
+  editInput.value = task.name;
+
+  const actions = document.createElement("div");
+  actions.className = "task-actions";
+
+  const saveBtn = document.createElement("button");
+  saveBtn.type = "button";
+  saveBtn.className = "task-action-btn save-btn";
+  saveBtn.textContent = "Save";
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.type = "button";
+  cancelBtn.className = "task-action-btn cancel-btn";
+  cancelBtn.textContent = "Cancel";
+
+  function saveEdit() {
+    const updatedName = editInput.value.trim();
+    if (!updatedName) {
+      showError("Task name cannot be empty.");
+      editInput.focus();
+      return;
+    }
+    clearError();
+    updateTaskName(task.id, updatedName);
+  }
+
+  saveBtn.addEventListener("click", saveEdit);
+  cancelBtn.addEventListener("click", () => {
+    clearError();
+    fetchAndDisplayTasks();
+  });
+
+  editInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveEdit();
+    } else if (event.key === "Escape") {
+      clearError();
+      fetchAndDisplayTasks();
+    }
+  });
+
+  actions.append(saveBtn, cancelBtn);
+  li.append(editInput, actions);
+  editInput.focus();
+  editInput.select();
+}
+
+// 6. Create one interactive task <li> item (complete checkbox + text + edit + delete)
+function createTaskElement(task) {
+  const li = document.createElement("li");
+  li.dataset.taskId = task.id;
+
   const label = document.createElement("label");
   label.style.display = "flex";
   label.style.alignItems = "center";
@@ -44,7 +139,7 @@ function createTaskElement(text, completed = false) {
 
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
-  checkbox.checked = completed;
+  checkbox.checked = Boolean(task.completed);
   checkbox.style.width = "18px";
   checkbox.style.height = "18px";
   checkbox.style.accentColor = "#4f46e5";
@@ -52,25 +147,31 @@ function createTaskElement(text, completed = false) {
   checkbox.style.flexShrink = "0";
 
   const span = document.createElement("span");
-  span.textContent = text;
+  span.textContent = task.name;
   span.style.wordBreak = "break-word";
 
-  function applyCompletedStyle(isCompleted) {
-    span.style.textDecoration = isCompleted ? "line-through" : "none";
-    span.style.color = isCompleted ? "#64748b" : "";
+  if (task.completed) {
+    span.style.textDecoration = "line-through";
+    span.style.color = "#64748b";
   }
 
-  applyCompletedStyle(completed);
-
-  // Toggle complete state when checkbox changes
   checkbox.addEventListener("change", () => {
-    applyCompletedStyle(checkbox.checked);
-    saveTasks();
+    toggleTaskCompleted(task.id, checkbox.checked, checkbox);
   });
 
   label.append(checkbox, span);
 
-  // Delete button to remove the task
+  const actions = document.createElement("div");
+  actions.className = "task-actions";
+
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "task-action-btn edit-btn";
+  editBtn.textContent = "Edit";
+  editBtn.addEventListener("click", () => {
+    enterEditMode(li, task);
+  });
+
   const deleteBtn = document.createElement("button");
   deleteBtn.type = "button";
   deleteBtn.textContent = "Delete";
@@ -85,93 +186,146 @@ function createTaskElement(text, completed = false) {
   deleteBtn.style.flexShrink = "0";
 
   deleteBtn.addEventListener("click", () => {
-    li.remove();
-    saveTasks();
-    updateEmptyState();
+    deleteTask(task.id);
   });
 
-  li.append(label, deleteBtn);
+  actions.append(editBtn, deleteBtn);
+  li.append(label, actions);
   return li;
 }
 
-// 4. Show a helpful message if there are no tasks in the list
-function updateEmptyState() {
-  const existingEmpty = taskList.querySelector("[data-empty='true']");
-  const hasTasks = taskList.querySelectorAll("li[data-task='true']").length > 0;
+// 7. Render a list of tasks (or an empty-state message) into #tasks
+function renderTasks(tasks) {
+  taskList.innerHTML = "";
 
-  if (!hasTasks && !existingEmpty) {
+  if (!Array.isArray(tasks) || tasks.length === 0) {
     const emptyItem = document.createElement("li");
-    emptyItem.dataset.empty = "true";
     emptyItem.textContent = "No tasks yet. Add one above to get started!";
     emptyItem.style.justifyContent = "center";
     emptyItem.style.color = "#64748b";
     emptyItem.style.fontStyle = "italic";
     taskList.appendChild(emptyItem);
-  } else if (hasTasks && existingEmpty) {
-    existingEmpty.remove();
+    return;
   }
-}
 
-// 5. Save all tasks currently on the page into localStorage
-function saveTasks() {
-  const tasks = [];
-  const taskItems = taskList.querySelectorAll("li[data-task='true']");
-
-  taskItems.forEach((item) => {
-    const text = item.querySelector("span").textContent;
-    const completed = item.querySelector("input[type='checkbox']").checked;
-    tasks.push({ text, completed });
+  tasks.forEach((task) => {
+    taskList.appendChild(createTaskElement(task));
   });
-
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
 }
 
-// 6. Load tasks from localStorage (or use the starter HTML tasks on first visit)
-function loadTasks() {
-  const savedData = localStorage.getItem(STORAGE_KEY);
-
-  if (savedData !== null) {
-    let tasks = [];
-    try {
-      const parsed = JSON.parse(savedData);
-      if (Array.isArray(parsed)) {
-        tasks = parsed;
-      }
-    } catch {
-      tasks = [];
-    }
-
+// 8. GET /api/tasks - Fetch and display only the logged-in user's tasks
+async function fetchAndDisplayTasks() {
+  try {
+    const tasks = await apiRequest(TASKS_URL);
+    clearError();
+    renderTasks(tasks);
+  } catch (error) {
     taskList.innerHTML = "";
-    tasks.forEach((task) => {
-      if (task && typeof task.text === "string") {
-        taskList.appendChild(createTaskElement(task.text, Boolean(task.completed)));
-      }
-    });
-  } else {
-    // On first visit, turn the example <li> items in index.html into interactive tasks
-    const starterTexts = Array.from(taskList.querySelectorAll("li")).map((li) =>
-      li.textContent.trim()
-    );
-
-    taskList.innerHTML = "";
-    starterTexts.forEach((text) => {
-      if (text) {
-        taskList.appendChild(createTaskElement(text, false));
-      }
-    });
-    saveTasks();
+    showError(error.message);
   }
-
-  updateEmptyState();
 }
 
-// 7. Handle form submission (Add Task button or pressing Enter)
+// 9. POST /api/tasks - Send a new task to Flask and refresh the list
+async function addTask(taskName) {
+  addTaskBtn.disabled = true;
+  try {
+    await apiRequest(TASKS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: taskName }),
+    });
+
+    taskInput.value = "";
+    taskInput.focus();
+    await fetchAndDisplayTasks();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    addTaskBtn.disabled = false;
+  }
+}
+
+// 10. PUT /api/tasks/<id> - Update completed status in Flask and refresh
+async function toggleTaskCompleted(taskId, isCompleted, checkbox) {
+  try {
+    await apiRequest(`${TASKS_URL}/${taskId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ completed: isCompleted }),
+    });
+
+    await fetchAndDisplayTasks();
+  } catch (error) {
+    checkbox.checked = !isCompleted;
+    showError(error.message);
+  }
+}
+
+// 11. PUT /api/tasks/<id> - Rename a task in Flask and refresh
+async function updateTaskName(taskId, updatedName) {
+  try {
+    await apiRequest(`${TASKS_URL}/${taskId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: updatedName }),
+    });
+
+    await fetchAndDisplayTasks();
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+// 12. DELETE /api/tasks/<id> - Delete a task in Flask and refresh
+async function deleteTask(taskId) {
+  try {
+    await apiRequest(`${TASKS_URL}/${taskId}`, {
+      method: "DELETE",
+    });
+
+    await fetchAndDisplayTasks();
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+// 13. Verify login session before showing the dashboard
+async function initDashboard() {
+  try {
+    const sessionData = await apiRequest(`${API_BASE}/me`);
+    if (welcomeHeading && sessionData && sessionData.user) {
+      welcomeHeading.textContent = `Welcome, ${sessionData.user.name}!`;
+    }
+    dashboardMain.hidden = false;
+    await fetchAndDisplayTasks();
+  } catch (error) {
+    // If not 401 (e.g. Flask server is offline), reveal main to show connection error
+    if (error.message !== "Please log in to continue.") {
+      dashboardMain.hidden = false;
+      taskList.innerHTML = "";
+      showError(error.message);
+    }
+  }
+}
+
+// 14. Handle logout button click
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    try {
+      await apiRequest(`${API_BASE}/logout`, { method: "POST" });
+    } catch {
+      // Redirect even if the session already expired
+    }
+    window.location.replace("login.html?logged_out=1");
+  });
+}
+
+// 15. Handle form submission (Add Task button or pressing Enter)
 taskForm.addEventListener("submit", (event) => {
-  event.preventDefault(); // Stop the page from refreshing
+  event.preventDefault();
 
   const taskText = taskInput.value.trim();
 
-  // Empty input validation
   if (taskText === "") {
     showError("Please enter a task before clicking Add Task.");
     taskInput.focus();
@@ -179,25 +333,15 @@ taskForm.addEventListener("submit", (event) => {
   }
 
   clearError();
-
-  // Add the new task to the webpage and save to localStorage
-  const newTask = createTaskElement(taskText, false);
-  taskList.appendChild(newTask);
-
-  updateEmptyState();
-  saveTasks();
-
-  // Clear the input field for the next task
-  taskInput.value = "";
-  taskInput.focus();
+  addTask(taskText);
 });
 
-// Clear the validation message as soon as the user starts typing
+// Clear the validation message as the user types
 taskInput.addEventListener("input", () => {
   if (taskInput.value.trim() !== "") {
     clearError();
   }
 });
 
-// Load tasks as soon as the page opens
-loadTasks();
+// Check login session and load tasks when the dashboard opens
+initDashboard();

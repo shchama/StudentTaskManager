@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Student Task Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header>
+    <nav class="navbar">
+      <h1 class="logo">Student Task Manager</h1>
+      <ul class="nav-links">
+        <li><a href="login.html">Login</a></li>
+        <li><a href="register.html" class="active-link">Register</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Main Content Area -->
+  <main>
+    <section class="welcome-section">
+      <h2>Create Your Account</h2>
+      <p>Sign up to save and manage your personal assignments, exams, and study tasks.</p>
+    </section>
+
+    <section class="auth-card">
+      <h2>Register</h2>
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <input
+            type="text"
+            id="reg-name"
+            class="form-input"
+            placeholder="e.g., Shreya Sharma"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <input
+            type="email"
+            id="reg-email"
+            class="form-input"
+            placeholder="e.g., student@example.com"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input
+            type="password"
+            id="reg-password"
+            class="form-input"
+            placeholder="At least 6 characters"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="reg-confirm-password">Confirm Password</label>
+          <input
+            type="password"
+            id="reg-confirm-password"
+            class="form-input"
+            placeholder="Re-enter your password"
+            required
+          >
+        </div>
+
+        <p id="auth-message" class="form-feedback" role="alert"></p>
+
+        <button type="submit" id="register-btn" class="btn-primary">Create Account</button>
+      </form>
+
+      <p class="auth-switch">
+        Already have an account? <a href="login.html">Log in here</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="auth.js"></script>
+</body>
+</html>

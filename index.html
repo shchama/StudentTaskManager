@@ -18,16 +18,17 @@
         <li><a href="#welcome">Home</a></li>
         <li><a href="#task-input">Add Task</a></li>
         <li><a href="#task-list">My Tasks</a></li>
+        <li><button type="button" id="logout-btn" class="logout-btn">Logout</button></li>
       </ul>
     </nav>
   </header>
 
-  <!-- Main Content Area -->
-  <main>
+  <!-- Main Content Area (hidden until session check succeeds) -->
+  <main id="dashboard-main" hidden>
 
     <!-- Welcome Section -->
     <section id="welcome" class="welcome-section">
-      <h2>Welcome, Student!</h2>
+      <h2 id="welcome-heading">Welcome, Student!</h2>
       <p>Stay organized by keeping track of your homework, exams, and daily study goals.</p>
     </section>
 

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Student Task Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header>
+    <nav class="navbar">
+      <h1 class="logo">Student Task Manager</h1>
+      <ul class="nav-links">
+        <li><a href="login.html" class="active-link">Login</a></li>
+        <li><a href="register.html">Register</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Main Content Area -->
+  <main>
+    <section class="welcome-section">
+      <h2>Welcome Back, Student!</h2>
+      <p>Log in to view, organize, and track your personal study tasks.</p>
+    </section>
+
+    <section class="auth-card">
+      <h2>Log In</h2>
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input
+            type="email"
+            id="login-email"
+            class="form-input"
+            placeholder="e.g., student@example.com"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input
+            type="password"
+            id="login-password"
+            class="form-input"
+            placeholder="Enter your password"
+            required
+          >
+        </div>
+
+        <p id="auth-message" class="form-feedback" role="alert"></p>
+
+        <button type="submit" id="login-btn" class="btn-primary">Log In</button>
+      </form>
+
+      <p class="auth-switch">
+        Don't have an account? <a href="register.html">Register here</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="auth.js"></script>
+</body>
+</html>
